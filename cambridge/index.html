@@ -49,6 +49,8 @@ h1,h2,h3{font-family:var(--font-display);margin:0;text-wrap:balance}
 .nav{display:flex;gap:var(--space-4);flex-wrap:wrap;font-size:13px}
 .nav a{text-decoration:none;color:var(--text-muted)}
 .nav a:hover{color:var(--text);text-decoration:underline;text-underline-offset:4px}
+.nav-places{display:flex;gap:var(--space-4);flex-wrap:wrap;padding-left:var(--space-4);border-left:1px solid var(--line-soft)}
+.nav-places a{color:var(--text)}
 
 /* hero */
 .art{margin:var(--space-5) 0 0}
@@ -184,6 +186,7 @@ footer p{margin:0} footer a{text-decoration:none} footer a:hover{text-decoration
   .ev .side{grid-column:1}
   .count{margin-left:0;width:100%}
   .nav{gap:var(--space-3)}
+  .nav-places{gap:var(--space-3);padding-left:0;border-left:0}
 }
 .ctl-search input{font:inherit;font-size:15px;height:40px;padding:0 12px;width:260px;max-width:100%;background:transparent;color:var(--text);border:1px solid var(--line);border-radius:0}
 .ctl-search input:focus{outline:2px solid var(--focus-ring);outline-offset:1px}
@@ -245,7 +248,7 @@ footer p{margin:0} footer a{text-decoration:none} footer a:hover{text-decoration
   <header class="topbar" id="top">
     <a class="brand" href="../" title="All places">What's On<span>.</span> Cambridge</a>
     <nav class="nav" aria-label="Sections">
-      <a href="#coming-up">Coming up</a><a href="#exhibitions">Exhibitions</a><a href="#listings">Listings</a><a href="#contact" id="nav-contact">Contact</a><a href="../">All places</a>
+      <a href="#coming-up">Coming up</a><a href="#exhibitions">Exhibitions</a><a href="#listings">Listings</a><a href="#contact" id="nav-contact">Contact</a><span class="nav-places" aria-label="Other places"><a href="../guernsey/">Guernsey</a><a href="../bath/">Bath</a><a href="../">All places</a></span>
     </nav>
   </header>
 

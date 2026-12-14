@@ -369,13 +369,16 @@ function teaser(e, url){
     `Exhibitions, music, theatre, comedy and festivals in ${listWords(names)}. Every listing is checked against its source and graded, so the best is easy to find.`;
 
   const all = PLACES.flatMap(p => p.events);
-  const soon = all.filter(inWindow).length;
-  const tops = all.filter(e => upcoming(e) && e.st<=END28 && e.g===3).length;
-  const venues = new Set(all.filter(e => e.kind!=="permanent").map(e => e.venue.toLowerCase())).size;
+  /* The same three totals as each place's page, added together (Patrick, 14/12/2026) */
+  const live = e => e.kind==="open" || e.kind==="permanent" || e.kind==="recurring" || (e.en && e.en >= TODAY);
+  const LIVE = all.filter(live), in6 = addDays(TODAY,42);
+  const coming = LIVE.filter(e => e.kind!=="permanent").length;
+  const key6 = LIVE.filter(e => e.g>=2 && e.st && e.st>=TODAY && e.st<=in6 && e.kind!=="year" && e.kind!=="planned").length;
+  const exNow = LIVE.filter(e => e.c==="exhibition" && e.st && e.st<=TODAY && e.en>=TODAY).length;
   document.getElementById("stats").innerHTML =
-    `<div class="stat"><b class="num">${soon}</b><span>events in the next ${WINDOW} days</span></div>
-     <div class="stat"><b class="num">${tops}</b><span>top picks in the next four weeks</span></div>
-     <div class="stat"><b class="num">${venues}</b><span>venues</span></div>`;
+    `<div class="stat"><b class="num">${coming}</b><span>coming events</span></div>
+     <div class="stat"><b class="num">${key6}</b><span>key events in the next six weeks</span></div>
+     <div class="stat"><b class="num">${exNow}</b><span>exhibitions open now</span></div>`;
 
   document.getElementById("checked").textContent = PLACES.map(p => `${p.place} checked ${longDate(p.updated)}`).join(" · ") + ". Details change, so check with the venue before you go.";
   document.getElementById("places").innerHTML = PLACES.map((p,i) => {

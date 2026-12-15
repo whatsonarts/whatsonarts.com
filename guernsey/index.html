@@ -243,6 +243,37 @@ footer p{margin:0} footer a{text-decoration:none} footer a:hover{text-decoration
 .cal-key::before{content:"";width:4px;height:4px;background:var(--accent)}
 @media (max-width:640px){.cal-months{grid-template-columns:minmax(0,1fr)}.cal-months .m2{display:none}.cal{padding:var(--space-3)}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* print or save as PDF: the listings as filtered, on paper (15 Dec 2026) */
+.print-btn{font:inherit;font-size:13px;background:none;border:1px solid var(--line);color:var(--text);padding:6px 12px;cursor:pointer}
+.print-btn:hover{background:var(--surface-sunk)}
+.count-wrap{display:flex;align-items:center;gap:var(--space-3);margin-left:auto;flex-wrap:wrap}
+.count-wrap .count{margin-left:0}
+.print-head{display:none}
+@media print{
+  :root,:root[data-theme="dark"]{--surface:#fff;--surface-sunk:#fff;--text:#141413;--text-muted:#55554f;--text-caption:#77776f;
+    --line:#141413;--line-soft:#d8d5cb;--accent-text:#c8200f;color-scheme:light}
+  @page{margin:14mm 12mm}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body{background:#fff;color:#141413;font-size:10pt;padding:0}
+  .wrap{max-width:none;padding:0}
+  .wrap>*:not(#listings),#listings>.sh,#listings .controls,#cal{display:none!important}
+  section{padding:0}
+  .print-head{display:block;margin-bottom:6mm}
+  .print-head .pt{display:flex;justify-content:space-between;gap:6mm;white-space:nowrap;font-size:9pt;border-bottom:1px solid #141413;padding-bottom:2mm}
+  .print-head .pt b{font-family:var(--font-display);font-size:11pt}
+  .print-head .pt b span{color:#c8200f}
+  .print-head h1{font-size:20pt;line-height:1.1;margin:4mm 0 1.5mm;letter-spacing:-0.01em}
+  .print-head p{margin:0;font-size:9pt;color:#55554f}
+  .month h3{font-size:14pt;break-after:avoid;page-break-after:avoid;margin-top:5mm}
+  .ev{grid-template-columns:28mm minmax(0,1fr);padding-block:2.2mm;break-inside:avoid;page-break-inside:avoid}
+  .ev .dn{font-size:17pt}
+  .ev .name{font-size:11pt}
+  .ev .desc,.ev .where,.ev .who,.ev .links{font-size:9pt}
+  .ev .side{grid-column:2;flex-direction:row;flex-wrap:wrap;align-items:center;gap:3mm}
+  .ev.flash{background:none;box-shadow:none}
+  a{text-decoration:none}
+}
 </style>
 
 <div class="wrap">
@@ -304,7 +335,8 @@ footer p{margin:0} footer a{text-decoration:none} footer a:hover{text-decoration
           <button type="button" id="cat-gigs" data-v="gigs" data-c="gig">Gigs &amp; regular nights</button>
           <button type="button" id="cat-other" data-v="other" data-c="other">Other</button>
         </div></div>
-      <span class="count num" id="count" aria-live="polite"></span>
+      <span class="count-wrap"><span class="count num" id="count" aria-live="polite"></span>
+      <button type="button" class="print-btn" id="print-btn">Print or save as PDF</button></span>
     </div>
     <div class="cal" id="cal" role="dialog" aria-label="Choose dates" hidden>
       <div class="cal-top">
@@ -318,6 +350,7 @@ footer p{margin:0} footer a{text-decoration:none} footer a:hover{text-decoration
       <div class="cal-foot"><span id="cal-hint"></span>
         <div class="btns"><button type="button" class="btn" id="cal-clear">Clear</button><button type="button" class="btn btn-solid" id="cal-done">Done</button></div></div>
     </div>
+    <div class="print-head" id="print-head"></div>
     <div id="list"></div>
   </section>
 
@@ -624,6 +657,34 @@ function showEvent(){
   setTimeout(() => el.classList.remove("flash"), 2600);
 }
 showEvent(); window.addEventListener("hashchange", showEvent);
+/* Print or save as PDF: whatever the listings show now, with a heading that says which filters made it. */
+(function(){
+  const place = (document.querySelector(".brand").textContent || "").replace(/^What's On\.\s*/,"").trim();
+  const filters = () => {
+    const q = document.getElementById("q").value.trim();
+    const cat = state.cat==="all" ? "" : (document.querySelector(`#cats button[data-v="${state.cat}"]`)||{}).textContent || "";
+    const scope = q || state.from ? "" : state.scope==="key" ? "Key events" : "Full listings";
+    return [scope, cat, state.from ? rangeText(state.from, state.to||state.from) : "", q ? `"${q}"` : ""].filter(Boolean);
+  };
+  let oldTitle = document.title;
+  function fill(){
+    const f = filters(), now = toD(TODAY), u = toD(DATA.updated);
+    document.getElementById("print-head").innerHTML =
+      `<div class="pt"><b>What's On<span>.</span> ${esc(place)}</b><span>${esc(location.host + location.pathname.replace(/index\.html$/,""))}</span></div>
+       <h1>${esc(f.join(" · ") || "Listings")}</h1>
+       <p>${esc(document.getElementById("count").textContent)}. Printed ${now.getDate()} ${MONTH[now.getMonth()]} ${now.getFullYear()}; listings checked ${u.getDate()} ${MONTH[u.getMonth()]} ${u.getFullYear()}. Details change, so check with the venue before you go.</p>`;
+    oldTitle = document.title;
+    document.title = ["What's On", place].concat(f).join(" - ").replace(/["/\\:*?<>|]/g,"");
+  }
+  window.addEventListener("beforeprint", fill);
+  window.addEventListener("afterprint", () => { document.title = oldTitle; });
+  document.getElementById("print-btn").addEventListener("click", () => {
+    fill();
+    try { if (window.gtag) gtag("event", "print_listings", {place: SITE.slug, filters: filters().join(" · ")}); } catch(e){}
+    window.print();
+  });
+})();
+
 let qT; document.getElementById("q").addEventListener("input", ev => { if (ev.target.value.trim()) state.scope = "all"; clearTimeout(qT); qT = setTimeout(renderList, 120); });
 
 /* 04: contact. Set in places.json (site-wide or per place); left blank, the section and its link are hidden. */

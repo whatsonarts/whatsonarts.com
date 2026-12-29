@@ -544,7 +544,7 @@ function whereLine(e){ return venueHtml(e) + (tbc(e.time) ? "" : " · " + esc(e.
 })();
 
 /* skip_sold in places.json: shows whose comment says they are sold out stay in the listings but are not picked out at the top (Paris, 29/12/2026). */
-function gone(e){ return !!SITE.skip_sold && /(^|[.!?] )(Sold out|No tickets (on sale|left|available))\b(?! (to|except|on|for))/.test(e.desc); }
+function gone(e){ return !!SITE.skip_sold && /(^|[.!?] )(Sold out(?=[.;,]|$)|No tickets (on sale|left|available)\b)/.test(e.desc); }
 /* 01: ten to see next. Highest grade first, soonest within grade, drawn from the next six weeks; shown in date order.
    Editor's choices: event names in ALWAYS_SHOW go in (while still to come); names in NEVER_SHOW are left out. */
 const ALWAYS_SHOW = SITE.always_show || [];

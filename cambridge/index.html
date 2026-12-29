@@ -337,7 +337,7 @@ footer p{margin:0} footer a{text-decoration:none} footer a:hover{text-decoration
   <header class="topbar" id="top">
     <a class="brand" href="../" title="All places">What's On<span>.</span> Cambridge</a>
     <nav class="nav" aria-label="Sections">
-      <a href="#coming-up">Coming up</a><a href="#exhibitions">Exhibitions</a><a href="#listings">Listings</a><a href="#contact" id="nav-contact">Contact</a><span class="nav-places" aria-label="Other places"><a href="../guernsey/">Guernsey</a><a href="../bath/">Bath</a><a href="../london/">London</a><a href="../">All places</a></span>
+      <a href="#coming-up">Coming up</a><a href="#exhibitions">Exhibitions</a><a href="#listings">Listings</a><a href="#contact" id="nav-contact">Contact</a><span class="nav-places" aria-label="Other places"><a href="../guernsey/">Guernsey</a><a href="../bath/">Bath</a><a href="../london/">London</a><a href="../paris/">Paris</a><a href="../">All places</a></span>
     </nav>
   </header>
 
@@ -494,11 +494,11 @@ function dateLabel(e){
   if (e.kind==="permanent") return {main:"Now running", sub:"No end date"};
   if (e.kind==="year") return {main:"During "+e.st.slice(0,4), sub:"Dates to follow"};
   if (e.kind==="planned") return {main:MONTH[+e.st.slice(5,7)-1]+" "+e.st.slice(0,4), sub:e.exp ? "Expected, dates not announced" : "Date to follow"};
-  if (e.kind==="open") return {main:"From "+shortY(e.st), sub:e.c==="exhibition" ? "No end date given" : "Regular"};
+  if (e.kind==="open") return {main:"From "+shortY(e.st), sub:["exhibition","performance","festival"].includes(e.c) ? "No end date given" : "Regular"};
   if (e.kind==="recurring") return {main:recWords(e.dates), sub: /^Regularly/.test(e.dates) ? "Dates vary, check with the venue" : state.from && /^(Fortnightly|Monthly)/.test(e.dates) ? "Not every week, check the date" : ""};
   if (e.kind==="dates") return {main:e.dates.replace(/ \d{4}$/,""), sub:"Several dates"};
   if (e.st===e.en) return {main:dayName(e.st)+" "+short(e.st), sub:""};
-  if (e.st < TODAY) return {main:"Until "+shortY(e.en), sub:"Opened "+short(e.st)};
+  if (e.st < TODAY) return {main:"Until "+shortY(e.en), sub:e.nost ? "On now" : "Opened "+short(e.st)};
   return {main:short(e.st)+" – "+shortY(e.en), sub:dayName(e.st)+" start"};
 }
 function gradeTag(e){ return e.g===3 ? '<span class="pick">Top pick</span>' : e.g===2 ? '<span class="hl">Highlight</span>' : ""; }
@@ -539,10 +539,12 @@ function whereLine(e){ return venueHtml(e) + (tbc(e.time) ? "" : " · " + esc(e.
   const tops = LIVE.filter(e => e.g===3 && e.st && e.st>=TODAY && e.st<=end && e.kind!=="year" && e.kind!=="planned");
   const el = document.getElementById("statement");
   if (!tops.length){ el.hidden = true; return; }
-  const names = tops.slice(0,3).map(e=>e.name);
+  const names = (tops.some(e=>!gone(e)) ? tops.filter(e=>!gone(e)) : tops).slice(0,3).map(e=>e.name);
   el.innerHTML = `<p class="big">${tops.length} top ${tops.length===1?"pick":"picks"} in the next six weeks.<span>Starting with ${esc(names[0])}.</span></p><a href="#listings">See the key events</a>`;
 })();
 
+/* skip_sold in places.json: shows whose comment says they are sold out stay in the listings but are not picked out at the top (Paris, 29/12/2026). */
+function gone(e){ return !!SITE.skip_sold && /(^|[.!?] )(Sold out|No tickets (on sale|left|available))\b(?! (to|except|on|for))/.test(e.desc); }
 /* 01: ten to see next. Highest grade first, soonest within grade, drawn from the next six weeks; shown in date order.
    Editor's choices: event names in ALWAYS_SHOW go in (while still to come); names in NEVER_SHOW are left out. */
 const ALWAYS_SHOW = SITE.always_show || [];
@@ -550,9 +552,9 @@ const NEVER_SHOW  = SITE.never_show || [];
 (function(){
   const norm = s => s.trim().toLowerCase();
   const always = new Set(ALWAYS_SHOW.map(norm)), never = new Set(NEVER_SHOW.map(norm));
-  const ok = e => e.st && e.st>=TODAY && e.kind!=="year" && e.kind!=="planned" && e.kind!=="open" && !never.has(norm(e.name));
+  const ok = e => !gone(e) && e.st && e.st>=TODAY && e.kind!=="year" && e.kind!=="planned" && e.kind!=="open" && !never.has(norm(e.name));
   /* Top picks (grade 3) that have already opened keep their place while they are still on. */
-  const runningTop = e => e.g===3 && e.st && e.st<TODAY && e.en && e.en>=TODAY && e.kind!=="year" && e.kind!=="planned" && e.kind!=="open" && !never.has(norm(e.name));
+  const runningTop = e => !gone(e) && e.g===3 && e.st && e.st<TODAY && e.en && e.en>=TODAY && e.kind!=="year" && e.kind!=="planned" && e.kind!=="open" && !never.has(norm(e.name));
   const pinned = LIVE.filter(e => ok(e) && always.has(norm(e.name)))
                      .filter((e,i,a) => a.findIndex(x => norm(x.name)===norm(e.name))===i);
   let horizon = 42, pool = [];
@@ -565,7 +567,11 @@ const NEVER_SHOW  = SITE.never_show || [];
      where long exhibition runs would otherwise fill all ten (London, 29/12/2026). */
   const cap = SITE.ten_max || 0, from = e => cap && e.st<TODAY ? TODAY : e.st, n = {};
   const ranked = pinned.concat(pool.sort((a,b)=> b.g-a.g || from(a).localeCompare(from(b)) || (cap ? (a.en||"9999").localeCompare(b.en||"9999") : 0)));
-  const picks = ranked.filter(e => !cap || pinned.includes(e) || (n[e.c]=(n[e.c]||0)+1) <= cap).slice(0,10)
+  /* ten_run in places.json: at most that many already open, so the ten also show what starts next (Paris, 29/12/2026). */
+  const runCap = SITE.ten_run || 0; let nRun = 0;
+  const picks = ranked.filter(e => { if (pinned.includes(e)) return true; const run = e.st<TODAY;
+                      if (cap && (n[e.c]||0) >= cap || runCap && run && nRun >= runCap) return false;
+                      n[e.c] = (n[e.c]||0)+1; if (run) nRun++; return true; }).slice(0,10)
                     .sort((a,b)=> a.st.localeCompare(b.st) || b.g-a.g);
   const last = picks.length ? picks[picks.length-1].st : TODAY;
   const sortKey = e => e.st < TODAY ? TODAY : e.st;
@@ -594,12 +600,12 @@ const NEVER_SHOW  = SITE.never_show || [];
   const soon = ex.filter(e => e.st>TODAY && e.st<=soonEnd).sort((a,b)=> a.st.localeCompare(b.st));
   const row = (e, mode) => {
     const d = mode==="now"
-      ? (e.en ? `Until ${shortY(e.en)}<small>${e.en===TODAY?"Last day":Math.round((toD(e.en)-toD(TODAY))/864e5)+" days left"}</small>` : `Ongoing<small>From ${short(e.st)}</small>`)
+      ? (e.en ? `Until ${shortY(e.en)}<small>${e.en===TODAY?"Last day":(n => n+(n===1?" day":" days")+" left")(Math.round((toD(e.en)-toD(TODAY))/864e5))}</small>` : `Ongoing<small>From ${short(e.st)}</small>`)
       : `Opens ${dayName(e.st)} ${short(e.st)}<small>${e.en ? "Until "+shortY(e.en) : "No end date given"}</small>`;
     return `<li><div class="x${e.info?" go":""}">
       <span class="t">${cover(e)}${e.g===3?' <span class="pick">Top pick</span>':""}</span>
       <span class="d num">${d}</span>
-      <span class="v">${whereLine(e)}</span>${mode==="now"&&e.en?`<span class="run" title="How far through its run"><i style="width:${Math.min(100,Math.max(3,Math.round((toD(TODAY)-toD(e.st))/(toD(e.en)-toD(e.st)||1)*100)))}%"></i></span>`:""}</div></li>`;
+      <span class="v">${whereLine(e)}</span>${mode==="now"&&e.en&&!e.nost?`<span class="run" title="How far through its run"><i style="width:${Math.min(100,Math.max(3,Math.round((toD(TODAY)-toD(e.st))/(toD(e.en)-toD(e.st)||1)*100)))}%"></i></span>`:""}</div></li>`;
   };
   document.getElementById("now").innerHTML = now.map(e=>row(e,"now")).join("") || '<li class="empty">No exhibitions open today.</li>';
   document.getElementById("soon").innerHTML = soon.map(e=>row(e,"soon")).join("") || '<li class="empty">Nothing opening in the next four weeks.</li>';
@@ -672,7 +678,7 @@ function renderList(){
     if (kids.length) festNow[e.id] = {kids, open: e.id in festOpen ? festOpen[e.id] : !own(e, state.scope, state.venue) || (terms.length > 0 && kids.some(hit))}; });
   const nKids = Object.values(festNow).reduce((n,x) => n + x.kids.length, 0);
   const groups = new Map();
-  const groupOf = e => always(e) ? "permanent" : e.kind==="permanent" ? "ongoing" : e.kind==="recurring" ? "regular" : oneDay ? "d"+A : e.kind==="open" ? "ongoing" : e.kind==="year" ? "y"+e.st.slice(0,4)
+  const groupOf = e => always(e) ? "permanent" : e.kind==="permanent" ? "ongoing" : e.kind==="recurring" ? "regular" : oneDay ? "d"+A : e.kind==="open" && !(e.st > floor) ? "ongoing" : e.kind==="year" ? "y"+e.st.slice(0,4)
       : (e.st < floor ? floor : e.st).slice(0,7);
   rows.forEach(e => { const k = groupOf(e); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(e); });
   const order = [...groups.keys()].sort((a,b)=> rank(a)-rank(b) || a.localeCompare(b));

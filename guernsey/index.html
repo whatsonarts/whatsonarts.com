@@ -533,7 +533,7 @@ function whereLine(e){ return venueHtml(e) + (tbc(e.time) ? "" : " · " + esc(e.
 (function(){
   const in6 = addDays(TODAY,42);
   const key6 = LIVE.filter(e => isKey(e) && e.st && e.st>=TODAY && e.st<=in6 && e.kind!=="year" && e.kind!=="planned").length;
-  const exNow = LIVE.filter(e => isCat(e,"exhibition") && e.st && e.st<=TODAY && e.en>=TODAY).length;
+  const exNow = LIVE.filter(e => isCat(e,"exhibition") && e.st && e.st<=TODAY && (e.kind==="open" || (e.en>=TODAY && e.kind!=="planned" && e.kind!=="year"))).length;
   document.getElementById("stats").innerHTML =
     `<div class="stat"><b class="num">${LIVE.filter(e=>!always(e)).length}</b><span>coming events</span></div>
      <div class="stat"><b class="num">${key6}</b><span>key events in the next six weeks</span></div>

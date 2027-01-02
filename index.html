@@ -462,7 +462,7 @@ function teaser(e, url){
   const LIVE = all.filter(live), in6 = addDays(TODAY,42);
   const coming = LIVE.filter(e => !(e.kind==="permanent" && e.c==="exhibition")).length;
   const key6 = LIVE.filter(e => (e.g>=e.kg || e.k) && e.st && e.st>=TODAY && e.st<=in6 && e.kind!=="year" && e.kind!=="planned").length;
-  const exNow = LIVE.filter(e => e.c==="exhibition" && e.st && e.st<=TODAY && e.en>=TODAY).length;
+  const exNow = LIVE.filter(e => e.c==="exhibition" && e.st && e.st<=TODAY && (e.kind==="open" || (e.en>=TODAY && e.kind!=="planned" && e.kind!=="year"))).length;
   document.getElementById("stats").innerHTML =
     `<div class="stat"><b class="num">${coming}</b><span>coming events</span></div>
      <div class="stat"><b class="num">${key6}</b><span>key events in the next six weeks</span></div>
